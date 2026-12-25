@@ -57,17 +57,17 @@ public class Arena43 : Form {
         Text="Arena 4:3 — лаунчер"; ClientSize=new Size(650,305); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen;
         Controls.Add(new Label { Text="Путь к игре, лаунчеру или Steam-ярлыку (.exe / .url):", AutoSize=true, Location=new Point(16,18) });
         path.SetBounds(19,40,520,25); Controls.Add(path);
-        browse.Text="Обзор…"; browse.SetBounds(546,38,86,27); browse.Click += delegate { using (OpenFileDialog d=new OpenFileDialog()) { d.Filter="Приложения и ярлыки (*.exe;*.url)|*.exe;*.url|Все файлы (*.*)|*.*"; if(d.ShowDialog()==DialogResult.OK) path.Text=d.FileName; } }; Controls.Add(browse);
+        browse.Text="Browse…"; browse.SetBounds(546,38,86,27); browse.Click += delegate { using (OpenFileDialog d=new OpenFileDialog()) { d.Filter="Приложения и ярлыки (*.exe;*.url)|*.exe;*.url|Все файлы (*.*)|*.*"; if(d.ShowDialog()==DialogResult.OK) path.Text=d.FileName; } }; Controls.Add(browse);
         Controls.Add(new Label { Text="Имена процессов игры через запятую (без .exe):", AutoSize=true, Location=new Point(16,79) });
         names.SetBounds(19,101,613,25); names.Text="UAGame, ArenaBreakoutInfinite"; Controls.Add(names);
         Controls.Add(new Label { Text="Выберите основной монитор и полноэкранный режим в игре.", AutoSize=true, Location=new Point(16,138) });
-        start.Text="Запустить 1440×1080"; start.SetBounds(19,170,215,34); start.Click += StartClick; Controls.Add(start);
-        restore.Text="Восстановить экран"; restore.SetBounds(245,170,190,34); restore.Click += RestoreClick; Controls.Add(restore);
+        start.Text="Launch 1440×1080"; start.SetBounds(19,170,215,34); start.Click += StartClick; Controls.Add(start);
+        restore.Text="Restore display"; restore.SetBounds(245,170,190,34); restore.Click += RestoreClick; Controls.Add(restore);
         status.SetBounds(19,216,613,70); status.Text="Готово. Исходное разрешение будет восстановлено после выхода из игры."; Controls.Add(status);
         timer.Interval=2000; timer.Tick += Tick;
         FormClosing += HandleFormClosing;
         try { if(File.Exists(Config)) { string[] a=File.ReadAllLines(Config); if(a.Length>0) path.Text=a[0]; if(a.Length>1) names.Text=a[1]; } } catch {}
-        if(File.Exists(Recovery)) status.Text="Найдены сохранённые настройки экрана. Нажмите «Восстановить экран» перед запуском.";
+        if(File.Exists(Recovery)) status.Text="Найдены сохранённые настройки экрана. Нажмите «Restore display» перед запуском.";
     }
     static string Encode(string s) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(s)); }
     static string Decode(string s) { return Encoding.UTF8.GetString(Convert.FromBase64String(s)); }
@@ -135,7 +135,7 @@ public class Arena43 : Form {
     }
     void RestoreClick(object sender, EventArgs e) { try { if(active) EndSession(); else { RestoreSaved(); status.Text="Исходное разрешение восстановлено."; } } catch(Exception ex) { MessageBox.Show(ex.Message,"Arena 4:3",MessageBoxButtons.OK,MessageBoxIcon.Warning); } }
     void HandleFormClosing(object sender, FormClosingEventArgs e) {
-        if(active) { try { EndSession(); } catch(Exception ex) { MessageBox.Show("Не удалось восстановить экран: " + ex.Message + "\nОткройте программу снова и нажмите «Восстановить экран»."); } }
+        if(active) { try { EndSession(); } catch(Exception ex) { MessageBox.Show("Не удалось восстановить экран: " + ex.Message + "\nОткройте программу снова и нажмите «Restore display»."); } }
     }
     [STAThread] public static void Run() {
         bool created; using(Mutex mutex=new Mutex(true,"Local\\Arena43Launcher",out created)) {
