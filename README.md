@@ -8,9 +8,9 @@ Windows launcher for Arena Breakout Infinite: switches the primary display to 14
 
 1. Run `Arena43/Start.cmd` on Windows 10/11.
 2. Select the game executable or its Steam `.url` shortcut. Check the game process name in Task Manager and enter it in the app.
-3. Click **Launch 1440×1080**, start the game within 15 minutes, and keep the app open. Select 1440×1080 in the game.
+3. Click **Launch 1440×1080**, start the game, and keep the app open. Select 1440×1080 in the game.
 
-After a crash, reopen the app and click **Restore display**. The launcher does not itself switch back on Alt+Tab, but the game or driver may change the display mode independently.
+The app waits indefinitely for the game to start. After a crash, reopen the app and click **Restore display**. The launcher does not itself switch back on Alt+Tab, but the game or driver may change the display mode independently.
 
 ## Stretching
 

@@ -42,9 +42,9 @@ public class Arena43 : Form {
     static DEVMODE NewMode() { DEVMODE m = new DEVMODE(); m.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE)); return m; }
     static string PrimaryDevice() {
         for (uint i=0; i<32; i++) { DISPLAY_DEVICE d = new DISPLAY_DEVICE(); d.cb=Marshal.SizeOf(typeof(DISPLAY_DEVICE)); if (!EnumDisplayDevices(null,i,ref d,0)) break; if ((d.StateFlags & 4)!=0 && (d.StateFlags & 1)!=0) return d.DeviceName; }
-        throw new Exception("Не удалось определить основной монитор.");
+        throw new Exception("Could not identify the primary display.");
     }
-    static DEVMODE Current(string device) { DEVMODE m=NewMode(); if (!EnumDisplaySettings(device,ENUM_CURRENT_SETTINGS,ref m)) throw new Exception("Не удалось прочитать текущие настройки экрана."); return m; }
+    static DEVMODE Current(string device) { DEVMODE m=NewMode(); if (!EnumDisplaySettings(device,ENUM_CURRENT_SETTINGS,ref m)) throw new Exception("Could not read the current display settings."); return m; }
     static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Arena43");
     static readonly string Recovery = Path.Combine(Dir,"restore.txt");
     static readonly string Config = Path.Combine(Dir,"config.txt");
@@ -52,22 +52,22 @@ public class Arena43 : Form {
     Button start = new Button(), restore = new Button(), browse = new Button();
     Label status = new Label();
     System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-    bool active=false, seen=false; DateTime started, lastSeen; string device; DEVMODE original;
+    bool active=false, seen=false; DateTime lastSeen; string device; DEVMODE original;
     public Arena43() {
-        Text="Arena 4:3 — лаунчер"; ClientSize=new Size(650,305); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen;
-        Controls.Add(new Label { Text="Путь к игре, лаунчеру или Steam-ярлыку (.exe / .url):", AutoSize=true, Location=new Point(16,18) });
+        Text="Arena 4:3 Launcher"; ClientSize=new Size(650,305); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen;
+        Controls.Add(new Label { Text="Game, launcher, or Steam shortcut (.exe / .url):", AutoSize=true, Location=new Point(16,18) });
         path.SetBounds(19,40,520,25); Controls.Add(path);
-        browse.Text="Browse…"; browse.SetBounds(546,38,86,27); browse.Click += delegate { using (OpenFileDialog d=new OpenFileDialog()) { d.Filter="Приложения и ярлыки (*.exe;*.url)|*.exe;*.url|Все файлы (*.*)|*.*"; if(d.ShowDialog()==DialogResult.OK) path.Text=d.FileName; } }; Controls.Add(browse);
-        Controls.Add(new Label { Text="Имена процессов игры через запятую (без .exe):", AutoSize=true, Location=new Point(16,79) });
+        browse.Text="Browse…"; browse.SetBounds(546,38,86,27); browse.Click += delegate { using (OpenFileDialog d=new OpenFileDialog()) { d.Filter="Applications and shortcuts (*.exe;*.url)|*.exe;*.url|All files (*.*)|*.*"; if(d.ShowDialog()==DialogResult.OK) path.Text=d.FileName; } }; Controls.Add(browse);
+        Controls.Add(new Label { Text="Game process names, separated by commas (without .exe):", AutoSize=true, Location=new Point(16,79) });
         names.SetBounds(19,101,613,25); names.Text="UAGame, ArenaBreakoutInfinite"; Controls.Add(names);
-        Controls.Add(new Label { Text="Выберите основной монитор и полноэкранный режим в игре.", AutoSize=true, Location=new Point(16,138) });
+        Controls.Add(new Label { Text="Set the target monitor as primary and select fullscreen in the game.", AutoSize=true, Location=new Point(16,138) });
         start.Text="Launch 1440×1080"; start.SetBounds(19,170,215,34); start.Click += StartClick; Controls.Add(start);
         restore.Text="Restore display"; restore.SetBounds(245,170,190,34); restore.Click += RestoreClick; Controls.Add(restore);
-        status.SetBounds(19,216,613,70); status.Text="Готово. Исходное разрешение будет восстановлено после выхода из игры."; Controls.Add(status);
+        status.SetBounds(19,216,613,70); status.Text="Ready. The previous display mode will be restored after the game exits."; Controls.Add(status);
         timer.Interval=2000; timer.Tick += Tick;
         FormClosing += HandleFormClosing;
         try { if(File.Exists(Config)) { string[] a=File.ReadAllLines(Config); if(a.Length>0) path.Text=a[0]; if(a.Length>1) names.Text=a[1]; } } catch {}
-        if(File.Exists(Recovery)) status.Text="Найдены сохранённые настройки экрана. Нажмите «Restore display» перед запуском.";
+        if(File.Exists(Recovery)) status.Text="Saved display settings found. Click Restore display before launching.";
     }
     static string Encode(string s) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(s)); }
     static string Decode(string s) { return Encoding.UTF8.GetString(Convert.FromBase64String(s)); }
@@ -76,13 +76,13 @@ public class Arena43 : Form {
         File.WriteAllText(Recovery, String.Join("|",new string[]{Encode(dev),m.dmPelsWidth.ToString(),m.dmPelsHeight.ToString(),m.dmBitsPerPel.ToString(),m.dmDisplayFrequency.ToString(),m.dmDisplayFixedOutput.ToString()}));
     }
     static void RestoreSaved() {
-        if(!File.Exists(Recovery)) throw new Exception("Сохранённых настроек экрана нет.");
-        string[] a=File.ReadAllText(Recovery).Split('|'); if(a.Length!=6) throw new Exception("Файл восстановления повреждён.");
+        if(!File.Exists(Recovery)) throw new Exception("No saved display settings found.");
+        string[] a=File.ReadAllText(Recovery).Split('|'); if(a.Length!=6) throw new Exception("The recovery file is corrupted.");
         string dev=Decode(a[0]); DEVMODE m=NewMode(); m.dmPelsWidth=Int32.Parse(a[1]); m.dmPelsHeight=Int32.Parse(a[2]); m.dmBitsPerPel=Int32.Parse(a[3]); m.dmDisplayFrequency=Int32.Parse(a[4]); m.dmDisplayFixedOutput=Int32.Parse(a[5]);
         m.dmFields=DM_PELSWIDTH|DM_PELSHEIGHT|DM_BITSPERPEL|DM_DISPLAYFREQUENCY|DM_DISPLAYFIXEDOUTPUT;
         int result=ChangeDisplaySettingsEx(dev,ref m,IntPtr.Zero,0,IntPtr.Zero);
         if(result!=0) { m.dmFields &= ~DM_DISPLAYFIXEDOUTPUT; result=ChangeDisplaySettingsEx(dev,ref m,IntPtr.Zero,0,IntPtr.Zero); }
-        if(result!=0) throw new Exception("Не удалось восстановить экран (код " + result + "). Файл восстановления сохранён.");
+        if(result!=0) throw new Exception("Could not restore the display (code " + result + "). The recovery file has been kept.");
         File.Delete(Recovery);
     }
     static DEVMODE FindMode(string dev, DEVMODE current) {
@@ -92,29 +92,29 @@ public class Arena43 : Form {
             int s=Math.Abs(m.dmDisplayFrequency-current.dmDisplayFrequency) + (m.dmBitsPerPel==current.dmBitsPerPel ? 0 : 1000);
             if(s<score) { best=m; score=s; found=true; }
         }
-        if(!found) throw new Exception("Драйвер не предлагает 1440×1080 для основного монитора. Сначала добавьте это разрешение в панели NVIDIA, если оборудование его поддерживает.");
+        if(!found) throw new Exception("The driver does not offer 1440×1080 on the primary display. Add this resolution in NVIDIA Control Panel if supported.");
         best.dmFields=DM_PELSWIDTH|DM_PELSHEIGHT|DM_BITSPERPEL|DM_DISPLAYFREQUENCY|DM_DISPLAYFIXEDOUTPUT; best.dmDisplayFixedOutput=1; // DMDFO_STRETCH
         int r=ChangeDisplaySettingsEx(dev,ref best,IntPtr.Zero,CDS_TEST,IntPtr.Zero);
         if(r!=0) { best.dmFields &= ~DM_DISPLAYFIXEDOUTPUT; r=ChangeDisplaySettingsEx(dev,ref best,IntPtr.Zero,CDS_TEST,IntPtr.Zero); }
-        if(r!=0) throw new Exception("Видеодрайвер отклонил режим 1440×1080 (код " + r + ").");
+        if(r!=0) throw new Exception("The video driver rejected 1440×1080 (code " + r + ").");
         return best;
     }
     void StartClick(object sender, EventArgs e) {
         if(active) return;
         try {
-            if(File.Exists(Recovery)) throw new Exception("Сначала восстановите ранее сохранённые настройки экрана.");
-            if(!File.Exists(path.Text) || !(path.Text.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) || path.Text.EndsWith(".url",StringComparison.OrdinalIgnoreCase))) throw new Exception("Выберите существующий .exe игры или лаунчера либо ярлык Steam .url.");
-            if(String.IsNullOrWhiteSpace(names.Text)) throw new Exception("Укажите имя процесса игры.");
+            if(File.Exists(Recovery)) throw new Exception("Restore the previously saved display settings first.");
+            if(!File.Exists(path.Text) || !(path.Text.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) || path.Text.EndsWith(".url",StringComparison.OrdinalIgnoreCase))) throw new Exception("Select an existing game or launcher .exe, or a Steam .url shortcut.");
+            if(String.IsNullOrWhiteSpace(names.Text)) throw new Exception("Enter a game process name.");
             device=PrimaryDevice(); original=Current(device); DEVMODE target=FindMode(device,original);
             Directory.CreateDirectory(Dir); File.WriteAllLines(Config,new string[]{path.Text,names.Text});
             SaveRecovery(device,original);
             int r=ChangeDisplaySettingsEx(device,ref target,IntPtr.Zero,0,IntPtr.Zero);
-            if(r!=DISP_CHANGE_SUCCESSFUL) { File.Delete(Recovery); throw new Exception("Не удалось изменить разрешение (код " + r + ")."); }
+            if(r!=DISP_CHANGE_SUCCESSFUL) { File.Delete(Recovery); throw new Exception("Could not change the resolution (code " + r + ")."); }
             active=true;
             try { ProcessStartInfo info=new ProcessStartInfo(path.Text); info.WorkingDirectory=Path.GetDirectoryName(path.Text); info.UseShellExecute=true; Process.Start(info); }
             catch { try { RestoreSaved(); active=false; } catch {} throw; }
-            started=DateTime.Now; seen=false; lastSeen=started; start.Enabled=false; path.Enabled=false; names.Enabled=false; browse.Enabled=false; timer.Start();
-            status.Text="1440×1080 включено. Ожидание игры; не закрывайте это окно.";
+            seen=false; lastSeen=DateTime.Now; start.Enabled=false; path.Enabled=false; names.Enabled=false; browse.Enabled=false; timer.Start();
+            status.Text="1440×1080 is active. Waiting for the game; keep this window open.";
         } catch(Exception ex) { MessageBox.Show(ex.Message,"Arena 4:3",MessageBoxButtons.OK,MessageBoxIcon.Error); }
     }
     bool GameRunning() {
@@ -125,21 +125,20 @@ public class Arena43 : Form {
     }
     void Tick(object sender, EventArgs e) {
         try {
-            if(GameRunning()) { seen=true; lastSeen=DateTime.Now; status.Text="Игра найдена. Лаунчер работает; режим экрана также зависит от игры и драйвера."; }
+            if(GameRunning()) { seen=true; lastSeen=DateTime.Now; status.Text="Game detected. The display mode also depends on the game and driver."; }
             else if(seen && (DateTime.Now-lastSeen).TotalSeconds>=15) { EndSession(); }
-            else if(!seen && (DateTime.Now-started).TotalMinutes>=15) { EndSession(); status.Text="Игра не найдена за 15 минут. Экран восстановлен; проверьте имя процесса."; }
-        } catch(Exception ex) { timer.Stop(); status.Text="Ошибка: " + ex.Message + " Используйте кнопку восстановления."; }
+        } catch(Exception ex) { timer.Stop(); status.Text="Error: " + ex.Message + " Use Restore display."; }
     }
     void EndSession() {
-        timer.Stop(); RestoreSaved(); active=false; start.Enabled=true; path.Enabled=true; names.Enabled=true; browse.Enabled=true; status.Text="Исходное разрешение восстановлено.";
+        timer.Stop(); RestoreSaved(); active=false; start.Enabled=true; path.Enabled=true; names.Enabled=true; browse.Enabled=true; status.Text="Previous display mode restored.";
     }
-    void RestoreClick(object sender, EventArgs e) { try { if(active) EndSession(); else { RestoreSaved(); status.Text="Исходное разрешение восстановлено."; } } catch(Exception ex) { MessageBox.Show(ex.Message,"Arena 4:3",MessageBoxButtons.OK,MessageBoxIcon.Warning); } }
+    void RestoreClick(object sender, EventArgs e) { try { if(active) EndSession(); else { RestoreSaved(); status.Text="Previous display mode restored."; } } catch(Exception ex) { MessageBox.Show(ex.Message,"Arena 4:3",MessageBoxButtons.OK,MessageBoxIcon.Warning); } }
     void HandleFormClosing(object sender, FormClosingEventArgs e) {
-        if(active) { try { EndSession(); } catch(Exception ex) { MessageBox.Show("Не удалось восстановить экран: " + ex.Message + "\nОткройте программу снова и нажмите «Restore display»."); } }
+        if(active) { try { EndSession(); } catch(Exception ex) { MessageBox.Show("Could not restore the display: " + ex.Message + "\nReopen the app and click Restore display."); } }
     }
     [STAThread] public static void Run() {
         bool created; using(Mutex mutex=new Mutex(true,"Local\\Arena43Launcher",out created)) {
-            if(!created) { MessageBox.Show("Лаунчер уже запущен."); return; }
+            if(!created) { MessageBox.Show("The launcher is already running."); return; }
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new Arena43());
         }
     }
